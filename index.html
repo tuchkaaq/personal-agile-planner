@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="theme-color" content="#f6f7fb"/>
+  <title>Такт — личный Agile-планировщик</title>
+  <link rel="stylesheet" href="./assets/styles.css"/>
+  <script type="module" src="./src/app.mjs"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Разделы">
+      <div class="brand"><div class="brandmark">т</div><div><strong>Такт</strong><small>личный планировщик</small></div></div>
+      <div class="sidebar-heading">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <div class="nav active">▦ <span>Моя доска</span></div>
+      <div class="nav">◷ <span>Итерации</span></div>
+      <div class="sidebar-footer"><div class="storage-dot"></div> Данные на устройстве</div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><div class="breadcrumb">Личное пространство / Моя доска</div><h1>Планирование задач</h1><p class="subtitle">Бэклог, короткие итерации и понятный прогресс — в одном месте.</p></div><div class="topactions"><button class="button tertiary" id="exportBtn">Экспорт JSON</button><button class="button tertiary" id="importBtn">Импорт</button><input id="importFile" type="file" accept="application/json,.json" hidden><button class="button primary" id="newTaskBtn">＋ Новая задача</button></div></header>
+      <section class="overview" aria-label="Показатели"><div class="metric"><div class="metric-label">Всего задач</div><div class="metric-value" id="totalMetric">0</div><div class="metric-help">в выбранной итерации</div></div><div class="metric"><div class="metric-label">Завершено</div><div class="metric-value" id="doneMetric">0</div><div class="metric-help">задач со статусом «Готово»</div></div><div class="metric"><div class="metric-label">В работе</div><div class="metric-value" id="doingMetric">0</div><div class="metric-help">текущая нагрузка</div></div><div class="metric accent"><div class="metric-label">Прогресс</div><div class="metric-value"><span id="progressMetric">0</span><small>%</small></div><div class="progress-track"><div id="progressBar"></div></div></div></section>
+      <div class="sectionhead"><div><h2>Канбан-доска</h2><span class="sectiondesc">Перемещайте карточки между этапами или изменяйте статус в редакторе.</span></div><div class="filters"><label><span class="sr-only">Итерация</span><select id="sprintFilter"><option value="all">Все итерации</option><option>Без спринта</option><option>Спринт 1</option><option>Спринт 2</option><option>Спринт 3</option></select></label><label><span class="sr-only">Приоритет</span><select id="priorityFilter"><option value="all">Все приоритеты</option><option value="high">Высокий</option><option value="medium">Средний</option><option value="low">Низкий</option></select></label><label><span class="sr-only">Поиск задач</span><input id="searchInput" type="search" placeholder="Поиск по задачам" /></label></div></div>
+      <section class="board" id="board" aria-label="Доска задач"><div class="column" data-column="backlog"><div class="colhead"><div><span class="circle cgray"></span>Бэклог</div><span class="colcount" id="count-backlog">0</span></div><div class="columnitems" id="col-backlog"></div></div><div class="column" data-column="planned"><div class="colhead"><div><span class="circle cblue"></span>Запланировано</div><span class="colcount" id="count-planned">0</span></div><div class="columnitems" id="col-planned"></div></div><div class="column" data-column="doing"><div class="colhead"><div><span class="circle corange"></span>В работе</div><span class="colcount" id="count-doing">0</span></div><div class="columnitems" id="col-doing"></div></div><div class="column" data-column="done"><div class="colhead"><div><span class="circle cgreen"></span>Готово</div><span class="colcount" id="count-done">0</span></div><div class="columnitems" id="col-done"></div></div></section>
+      <footer class="footnote">Такт — учебный прототип. Изменения автоматически сохраняются в этом браузере.</footer>
+    </main>
+  </div>
+  <dialog id="taskDialog"><form id="taskForm"><header class="dialog-head"><div><strong id="dialogTitle">Новая задача</strong><p>Заполните основные поля задачи</p></div><button type="button" class="close" id="closeDialog" aria-label="Закрыть">×</button></header><div class="fields"><label>Название <input name="title" id="taskTitle" maxlength="120" required placeholder="Например, подготовить презентацию" /></label><label>Описание <textarea name="description" rows="3" maxlength="2000" placeholder="Что нужно сделать?"></textarea></label><div class="twocol"><label>Статус <select name="status"><option value="backlog">Бэклог</option><option value="planned">Запланировано</option><option value="doing">В работе</option><option value="done">Готово</option></select></label><label>Приоритет <select name="priority"><option value="medium">Средний</option><option value="high">Высокий</option><option value="low">Низкий</option></select></label></div><div class="twocol"><label>Срок <input name="dueDate" type="date" /></label><label>Оценка, часы <input name="estimate" type="number" min="0" max="1000" step="0.5" value="1" /></label></div><label>Итерация <select name="sprint"><option>Без спринта</option><option>Спринт 1</option><option>Спринт 2</option><option>Спринт 3</option></select></label></div><div class="dialogerror" id="formError" role="alert"></div><footer class="dialogactions"><button type="button" class="button danger" id="deleteTaskBtn" hidden>Удалить</button><span class="grow"></span><button type="button" class="button tertiary" id="cancelTaskBtn">Отмена</button><button type="submit" class="button primary">Сохранить</button></footer></form></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
