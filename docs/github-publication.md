@@ -6,9 +6,9 @@
 
 ## Действия владельца GitHub
 
-1. Авторизоваться в GitHub и создать **публичный** репозиторий с названием `personal-agile-planner`.
+1. Авторизоваться в GitHub и создать **публичный** репозиторий с названием `personal-agile-planner`. Не добавлять README, .gitignore или лицензию при создании пустого репозитория.
 2. В каталоге проекта выполнить `git remote set-url origin https://github.com/<USERNAME>/personal-agile-planner.git`, заменив `<USERNAME>` на собственный логин.
-3. Выполнить `git push -u origin main` и при необходимости `git push --all origin`, `git push origin v1.0.0`.
+3. Выполнить `git push -u origin main` затем обязательно `git push --all origin`, `git push --tags origin`.
 4. Проверить открытие страницы репозитория без авторизации; сделать реальный скриншот.
 5. Вставить действующую ссылку в раздел Git и на титульной/в отчёте по требованиям преподавателя.
 

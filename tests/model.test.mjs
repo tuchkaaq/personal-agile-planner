@@ -17,3 +17,7 @@ test('импорт валидного документа',()=>{const task=makeTa
 test('импорт не допускает дублирующиеся идентификаторы',()=>{const a=makeTask(input,'a',now);assert.throws(()=>importDocument({version:1,tasks:[a,a]}),/повторяющийся/);});
 test('импорт отклоняет неверную версию',()=>assert.throws(()=>importDocument({version:2,tasks:[]}),/версии/));
 test('некорректный срок отклоняется',()=>assert.throws(()=>validateTask({...input,dueDate:'no date'}),/срок/));
+
+test('несуществующие календарные даты отклоняются',()=>{for(const dueDate of ['2026-02-30','2026-04-31','2025-02-29'])assert.throws(()=>validateTask({...input,dueDate}),/срок/);});
+test('существующая високосная дата допустима',()=>assert.equal(validateTask({...input,dueDate:'2024-02-29'}).dueDate,'2024-02-29'));
+test('импорт не принимает объекты вместо строк и логические оценки',()=>{for(const patch of [{title:{}},{description:[]},{estimate:true},{dueDate:123}])assert.throws(()=>validateTask({...input,...patch}));});

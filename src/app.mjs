@@ -6,6 +6,7 @@ const priorityLabels={high:'Высокий',medium:'Средний',low:'Низ�
 const q=id=>document.getElementById(id);
 const form=q('taskForm'), dialog=q('taskDialog');
 let editing=null;
+let storageReadFailed=false;
 let tasks=loadTasks();
 
 function seedTasks(){
@@ -21,10 +22,16 @@ function seedTasks(){
  return examples.map((row,i)=>makeTask({title:row[0],description:row[1],status:row[2],priority:row[3],sprint:row[4],dueDate:'',estimate:row[5]},`demo-${i+1}`,new Date(Date.UTC(2026,11,1,10,i)).toISOString()));
 }
 function loadTasks(){
- try { const raw=localStorage.getItem(STORE); if (raw!==null) return importDocument(JSON.parse(raw)); } catch(error){console.warn('Ошибка чтения хранилища',error);}
+ try { const raw=localStorage.getItem(STORE); if (raw!==null) return importDocument(JSON.parse(raw)); } catch(error){storageReadFailed=true;console.warn('Ошибка чтения хранилища',error);}
  return seedTasks();
 }
-function save(){try{localStorage.setItem(STORE,JSON.stringify({version:1,tasks}));}catch(error){alert('Не удалось сохранить данные: '+error.message);}}
+function persist(next){
+ if(storageReadFailed && !confirm('Сохранённые данные не удалось прочитать. Заменить их текущим набором задач?')) throw new Error('Сохранение отменено');
+ localStorage.setItem(STORE,JSON.stringify({version:1,tasks:next}));
+ storageReadFailed=false;tasks=next;
+}
+function changeTasks(next){try{persist(next);return true;}catch(error){alert('Не удалось сохранить данные: '+error.message);return false;}}
+function todayLocal(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 let toastTimer;
 function toast(msg){const el=q('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2800);}
 function el(tag,cls,txt){let e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
@@ -35,7 +42,7 @@ function makeCard(task){
  const tags=el('div','task-tags');tags.append(el('span','task-tag',task.sprint));if(task.estimate)tags.append(el('span','task-tag',`${task.estimate} ч`));
  const footer=el('div','task-footer');footer.append(tags);
  const date=el('span','due',task.dueDate?new Date(`${task.dueDate}T00:00:00`).toLocaleDateString('ru-RU',{day:'2-digit',month:'short'}):'Без срока');
- if(task.dueDate&&task.status!=='done'&&task.dueDate<new Date().toISOString().slice(0,10))date.classList.add('overdue');footer.append(date);card.append(footer);
+ if(task.dueDate&&task.status!=='done'&&task.dueDate<todayLocal())date.classList.add('overdue');footer.append(date);card.append(footer);
  card.addEventListener('click',()=>openEditor(task.id));card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEditor(task.id);}});
  card.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',task.id);card.classList.add('dragging');});card.addEventListener('dragend',()=>card.classList.remove('dragging'));
  return card;
@@ -56,16 +63,17 @@ q('newTaskBtn').addEventListener('click',()=>openEditor());
 q('closeDialog').addEventListener('click',()=>dialog.close());q('cancelTaskBtn').addEventListener('click',()=>dialog.close());
 form.addEventListener('submit',e=>{
  e.preventDefault();const obj={};for(const field of ['title','description','status','priority','dueDate','estimate','sprint'])obj[field]=form.elements[field].value;
- try { if(editing){tasks=tasks.map(t=>t.id===editing?updateTask(t,obj):t);}else{let id=globalThis.crypto?.randomUUID?.()??`t-${Date.now()}-${Math.random()}`;tasks.unshift(makeTask(obj,id));}save();render();dialog.close();toast(editing?'Задача обновлена':'Задача добавлена'); }
+ try { let next; if(editing){next=tasks.map(t=>t.id===editing?updateTask(t,obj):t);}else{let id=globalThis.crypto?.randomUUID?.()??`t-${Date.now()}-${Math.random()}`;next=[makeTask(obj,id),...tasks];}persist(next);render();dialog.close();toast(editing?'Задача обновлена':'Задача добавлена'); }
  catch(error){q('formError').textContent=error.message;}
 });
-q('deleteTaskBtn').addEventListener('click',()=>{if(!editing)return;if(!confirm('Удалить эту задачу?'))return;tasks=tasks.filter(t=>t.id!==editing);save();render();dialog.close();toast('Задача удалена');});
+q('deleteTaskBtn').addEventListener('click',()=>{if(!editing)return;if(!confirm('Удалить эту задачу?'))return;if(!changeTasks(tasks.filter(t=>t.id!==editing)))return;render();dialog.close();toast('Задача удалена');});
 for(const id of ['sprintFilter','priorityFilter','searchInput'])q(id).addEventListener(id==='searchInput'?'input':'change',render);
 for(const column of document.querySelectorAll('.column')){
  column.addEventListener('dragover',e=>{e.preventDefault();column.classList.add('dropzone');});column.addEventListener('dragleave',e=>{if(!column.contains(e.relatedTarget))column.classList.remove('dropzone');});
- column.addEventListener('drop',e=>{e.preventDefault();column.classList.remove('dropzone');let id=e.dataTransfer.getData('text/plain');let dest=column.dataset.column;if(!STATUSES.includes(dest))return;tasks=tasks.map(t=>t.id===id?updateTask(t,{status:dest}):t);save();render();toast('Статус изменён');});
+ column.addEventListener('drop',e=>{e.preventDefault();column.classList.remove('dropzone');let id=e.dataTransfer.getData('text/plain');let dest=column.dataset.column;if(!STATUSES.includes(dest))return;if(!tasks.some(t=>t.id===id))return;if(!changeTasks(tasks.map(t=>t.id===id?updateTask(t,{status:dest}):t)))return;render();toast('Статус изменён');});
 }
 q('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({version:1,tasks},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='takt-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);toast('Резервная копия сохранена');});
 q('importBtn').addEventListener('click',()=>q('importFile').click());
-q('importFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const next=importDocument(JSON.parse(await file.text()));if(!confirm(`Заменить текущие задачи данными из файла (${next.length} записей)?`))return;tasks=next;save();render();toast('Импорт выполнен');}catch(error){alert('Импорт не выполнен: '+error.message);}finally{e.target.value='';}});
-save();render();
+q('importFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const next=importDocument(JSON.parse(await file.text()));if(!confirm(`Заменить текущие задачи данными из файла (${next.length} записей)?`))return;persist(next);render();toast('Импорт выполнен');}catch(error){alert('Импорт не выполнен: '+error.message);}finally{e.target.value='';}});
+if(!storageReadFailed){try{persist(tasks);}catch(error){console.warn('Хранилище недоступно',error);}}else{alert('Сохранённые данные не удалось прочитать. Показан демонстрационный набор; исходное хранилище не изменено.');}
+render();

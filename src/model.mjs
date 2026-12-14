@@ -4,17 +4,24 @@ export const SPRINTS = Object.freeze(['Без спринта','Спринт 1','
 
 export function validateTask(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Неверный формат задачи');
-  const title = String(value.title ?? '').trim();
+  if (typeof value.title !== 'string') throw new Error('Название задачи должно быть строкой');
+  const title = value.title.trim();
   if (!title || title.length > 120) throw new Error('Название задачи должно содержать от 1 до 120 символов');
-  const description = String(value.description ?? '').trim();
+  if (value.description != null && typeof value.description !== 'string') throw new Error('Описание должно быть строкой');
+  const description = (value.description ?? '').trim();
   if (description.length > 2000) throw new Error('Описание не должно превышать 2000 символов');
   if (!STATUSES.includes(value.status)) throw new Error('Неизвестный статус');
   if (!PRIORITIES.includes(value.priority)) throw new Error('Неизвестный приоритет');
   if (!SPRINTS.includes(value.sprint)) throw new Error('Неизвестная итерация');
+  if (value.estimate != null && !['string','number'].includes(typeof value.estimate)) throw new Error('Некорректная оценка');
   const estimate = Number(value.estimate ?? 0);
   if (!Number.isFinite(estimate) || estimate < 0 || estimate > 1000) throw new Error('Оценка должна быть от 0 до 1000 часов');
-  const dueDate = String(value.dueDate ?? '');
-  if (dueDate && (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || Number.isNaN(Date.parse(`${dueDate}T00:00:00Z`)))) throw new Error('Некорректный срок');
+  if (value.dueDate != null && typeof value.dueDate !== 'string') throw new Error('Некорректный срок');
+  const dueDate = value.dueDate ?? '';
+  if (dueDate) {
+    const parsedDate = new Date(`${dueDate}T00:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || !Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10) !== dueDate) throw new Error('Некорректный срок');
+  }
   return { title, description, status: value.status, priority: value.priority, dueDate, estimate, sprint: value.sprint };
 }
 
